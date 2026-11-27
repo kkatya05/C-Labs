@@ -64,7 +64,7 @@ std::vector<int> findRoute(const std::vector<Road>& roads, int from, int to)
     return result;
 }
 
-void simulate(std::vector<Road> roads, bool improve)
+bool simulate(std::vector<Road> roads, bool improve)
 {
     if (improve)
         for (int e = 0; e < (int)roads.size(); e++)
@@ -83,7 +83,7 @@ void simulate(std::vector<Road> roads, bool improve)
             int a = evening ? targets[pair] : sources[pair];
             int b = evening ? sources[pair] : targets[pair];
             std::vector<int> route = findRoute(roads, a, b);
-            if (route.empty()) { std::cerr << "No route\n"; return; }
+            if (route.empty()) { std::cerr << "No route\n"; return false; }
             for (int j = 0; j < count; j++)
             {
                 Car car; car.start = t; car.route = route;
@@ -93,25 +93,44 @@ void simulate(std::vector<Road> roads, bool improve)
     }
 
     std::vector<std::queue<int> > queues(roads.size());
+    std::vector<std::queue<int> > waiting(roads.size());
     std::vector<int> position(cars.size(), 0);
     std::vector<Stats> stats(roads.size());
     int next = 0, finished = 0, t = 0;
     long long totalTime = 0;
+    int maxWaiting = 0;
     while (finished < (int)cars.size())
     {
-        // Сначала выход с участков; новые прибывшие поедут со следующей минуты.
+        // Места считаются на начало минуты. Ушедшие освободят их на следующей.
+        std::vector<int> free(roads.size());
         std::vector<std::vector<int> > arrivals(roads.size());
         for (int e = 0; e < (int)roads.size(); e++)
+            free[e] = roads[e].capacity - (int)queues[e].size();
+        int moved = 0;
+        // Меняем первый проверяемый участок, чтобы не отдавать ему постоянный приоритет.
+        for (int offset = 0; offset < (int)roads.size(); offset++)
         {
+            int e = (t + offset) % roads.size();
             for (int k = 0; k < roads[e].speed && !queues[e].empty(); k++)
             {
-                int id = queues[e].front(); queues[e].pop();
-                position[id]++;
-                if (position[id] == (int)cars[id].route.size())
+                int id = queues[e].front();
+                int pos = position[id] + 1;
+                if (pos < (int)cars[id].route.size())
                 {
-                    finished++; totalTime += t - cars[id].start;
+                    int destination = cars[id].route[pos];
+                    // Первая машина ждет, обгон внутри очереди не моделируется.
+                    if (free[destination] == 0) break;
+                    free[destination]--;
+                    arrivals[destination].push_back(id);
                 }
-                else arrivals[cars[id].route[position[id]]].push_back(id);
+                else
+                {
+                    finished++;
+                    totalTime += t - cars[id].start;
+                }
+                queues[e].pop();
+                position[id]++;
+                moved++;
             }
         }
         for (int e = 0; e < (int)roads.size(); e++)
@@ -119,7 +138,44 @@ void simulate(std::vector<Road> roads, bool improve)
                 queues[e].push(arrivals[e][j]);
         while (next < (int)cars.size() && cars[next].start == t)
         {
-            queues[cars[next].route[0]].push(next); next++;
+            waiting[cars[next].route[0]].push(next);
+            next++;
+        }
+        int outside = 0;
+        for (int e = 0; e < (int)roads.size(); e++)
+        {
+            // Новые машины ждут вне дорожной сети, если на первом участке нет места.
+            while (!waiting[e].empty() && free[e] > 0)
+            {
+                queues[e].push(waiting[e].front());
+                waiting[e].pop();
+                free[e]--;
+                moved++;
+            }
+            outside += waiting[e].size();
+        }
+        if (outside > maxWaiting) maxWaiting = outside;
+        int onRoads = 0;
+        for (int e = 0; e < (int)roads.size(); e++)
+        {
+            if ((int)queues[e].size() > roads[e].capacity)
+            {
+                std::cerr << "Capacity exceeded\n";
+                return false;
+            }
+            onRoads += queues[e].size();
+        }
+        if (onRoads + outside + finished != next)
+        {
+            std::cerr << "Car count mismatch\n";
+            return false;
+        }
+        // Полные циклы очередей могут заблокировать движение. Не скрываем это.
+        if (t >= 720 && moved == 0 && finished < (int)cars.size())
+        {
+            std::cerr << "Gridlock: " << onRoads << " cars on roads, "
+                      << outside << " waiting outside\n";
+            return false;
         }
         for (int e = 0; e < (int)roads.size(); e++)
         {
@@ -153,22 +209,23 @@ void simulate(std::vector<Road> roads, bool improve)
     }
     std::string name = improve ? "improved" : "base";
     std::ofstream file(name + ".csv");
-    file << "from,to,peak_cars,peak_percent,high_minutes,longest_high,first_high,final_clear,drain_after_1900\n";
+    file << "road_id,direction_id,from,to,peak_cars,peak_percent,high_minutes,longest_high,first_high,final_clear,drain_after_1900\n";
     for (int i = 0; i < (int)order.size(); i++)
     {
         int e = order[i]; Stats s = stats[e];
         int drain = s.firstHigh < 0 ? 0 : (s.clear > 720 ? s.clear - 720 : 0);
-        file << roads[e].from << ',' << roads[e].to << ',' << s.peak << ','
+        file << e / 2 + 1 << ',' << e + 1 << ',' << roads[e].from << ',' << roads[e].to << ',' << s.peak << ','
              << 100.0 * s.peak / roads[e].capacity << ',' << s.high << ','
              << s.longest << ',' << s.firstHigh << ',' << s.clear << ',' << drain << '\n';
         if (i < 10)
-            std::cout << roads[e].from << " -> " << roads[e].to
+            std::cout << "R" << e / 2 + 1 << " (D" << e + 1 << ") " << roads[e].from << " -> " << roads[e].to
                       << " cars=" << s.peak << " load=" << 100.0 * s.peak / roads[e].capacity
                       << "% high=" << s.high << " min drain=" << drain << " min\n";
     }
     std::cout << name << ": completed=" << finished << '/' << cars.size()
               << " average_trip=" << (double)totalTime / finished
-              << " min final_minute=" << t - 1 << "\n";
+              << " min final_minute=" << t - 1 << " max_waiting_outside=" << maxWaiting << "\n";
+    return true;
 }
 
 int main()
@@ -184,7 +241,7 @@ int main()
         addRoad(roads, a, b, bridge != 0);
     }
     if (roads.empty()) return 1;
-    simulate(roads, false);
-    simulate(roads, true);
+    if (!simulate(roads, false)) return 1;
+    if (!simulate(roads, true)) return 1;
     return 0;
 }
