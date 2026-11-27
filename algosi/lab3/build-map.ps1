@@ -37,7 +37,7 @@ foreach($line in Get-Content (Join-Path $PSScriptRoot 'roads.txt')){
         $cx=[Math]::Round($cx,1);$cy=[Math]::Round($cy,1)
     }
     foreach($offset in @(@(0,-12),@(0,12),@(20,0),@(-20,0),@(0,-24),@(0,24),@(25,18),@(-25,-18),@(0,-36),@(0,36),@(40,-24),@(-40,-24),@(40,24),@(-40,24),@(0,-50),@(0,50),@(55,0),@(-55,0))){
-        $x=$cx+$offset[0];$y=$cy+$offset[1];$ok=$true
+        $x=[Math]::Max(18,[Math]::Min(1397,$cx+$offset[0]));$y=[Math]::Max(11,[Math]::Min(853,$cy+$offset[1]));$ok=$true
         foreach($u in $used){if([Math]::Abs($x-$u[0]) -lt 37 -and [Math]::Abs($y-$u[1]) -lt 19){$ok=$false}}
         foreach($n in $nodes.Values){if([Math]::Abs($x-$n[0]) -lt 27 -and [Math]::Abs($y-$n[1]) -lt 20){$ok=$false}}
         if($ok){break}
