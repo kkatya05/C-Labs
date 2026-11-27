@@ -1,1 +1,3 @@
 *.exe
+/base.csv
+/improved.csv
