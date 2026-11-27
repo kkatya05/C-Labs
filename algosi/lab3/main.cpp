@@ -1,0 +1,190 @@
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <fstream>
+#include <iomanip>
+#include <string>
+
+struct Road
+{
+    int from, to, capacity, speed;
+};
+struct Car
+{
+    int start;
+    std::vector<int> route;
+};
+struct Stats
+{
+    int peak = 0;
+    int high = 0;
+    int longest = 0;
+    int current = 0;
+    int firstHigh = -1;
+    int clear = -1;
+};
+
+void addRoad(std::vector<Road>& roads, int a, int b, bool bridge)
+{
+    Road r;
+    r.from = a; r.to = b;
+    r.capacity = bridge ? 40 : 60;
+    r.speed = bridge ? 4 : 12;
+    roads.push_back(r);
+    r.from = b; r.to = a;
+    roads.push_back(r);
+}
+
+std::vector<int> findRoute(const std::vector<Road>& roads, int from, int to)
+{
+    std::vector<int> prev(45, -1);
+    std::queue<int> q;
+    q.push(from);
+    prev[from] = -2;
+    while (!q.empty())
+    {
+        int v = q.front(); q.pop();
+        for (int i = 0; i < (int)roads.size(); i++)
+        {
+            if (roads[i].from == v && prev[roads[i].to] == -1)
+            {
+                prev[roads[i].to] = i;
+                q.push(roads[i].to);
+            }
+        }
+    }
+    std::vector<int> reverse, result;
+    if (prev[to] == -1) return result;
+    while (to != from)
+    {
+        int e = prev[to]; reverse.push_back(e); to = roads[e].from;
+    }
+    for (int i = (int)reverse.size() - 1; i >= 0; i--)
+        result.push_back(reverse[i]);
+    return result;
+}
+
+void simulate(std::vector<Road> roads, bool improve)
+{
+    if (improve)
+        for (int e = 0; e < (int)roads.size(); e++)
+            if (roads[e].speed == 4) roads[e].speed = 8;
+
+    int sources[] = {1, 3, 10, 15, 18, 22};
+    int targets[] = {44, 42, 35, 40, 37, 32};
+    std::vector<Car> cars;
+    for (int t = 0; t < 720; t++)
+    {
+        bool morning = t < 120;
+        bool evening = t >= 600;
+        int count = (morning || evening) ? 3 : 1;
+        for (int pair = 0; pair < 6; pair++)
+        {
+            int a = evening ? targets[pair] : sources[pair];
+            int b = evening ? sources[pair] : targets[pair];
+            std::vector<int> route = findRoute(roads, a, b);
+            if (route.empty()) { std::cerr << "No route\n"; return; }
+            for (int j = 0; j < count; j++)
+            {
+                Car car; car.start = t; car.route = route;
+                cars.push_back(car);
+            }
+        }
+    }
+
+    std::vector<std::queue<int> > queues(roads.size());
+    std::vector<int> position(cars.size(), 0);
+    std::vector<Stats> stats(roads.size());
+    int next = 0, finished = 0, t = 0;
+    long long totalTime = 0;
+    while (finished < (int)cars.size())
+    {
+        // Сначала выход с участков; новые прибывшие поедут со следующей минуты.
+        std::vector<std::vector<int> > arrivals(roads.size());
+        for (int e = 0; e < (int)roads.size(); e++)
+        {
+            for (int k = 0; k < roads[e].speed && !queues[e].empty(); k++)
+            {
+                int id = queues[e].front(); queues[e].pop();
+                position[id]++;
+                if (position[id] == (int)cars[id].route.size())
+                {
+                    finished++; totalTime += t - cars[id].start;
+                }
+                else arrivals[cars[id].route[position[id]]].push_back(id);
+            }
+        }
+        for (int e = 0; e < (int)roads.size(); e++)
+            for (int j = 0; j < (int)arrivals[e].size(); j++)
+                queues[e].push(arrivals[e][j]);
+        while (next < (int)cars.size() && cars[next].start == t)
+        {
+            queues[cars[next].route[0]].push(next); next++;
+        }
+        for (int e = 0; e < (int)roads.size(); e++)
+        {
+            int size = (int)queues[e].size();
+            if (size > stats[e].peak) stats[e].peak = size;
+            if (size * 100 > roads[e].capacity * 90)
+            {
+                if (stats[e].firstHigh == -1) stats[e].firstHigh = t;
+                stats[e].high++; stats[e].current++;
+                if (stats[e].current > stats[e].longest)
+                    stats[e].longest = stats[e].current;
+            }
+            else stats[e].current = 0;
+            // Последний переход к пустой очереди после первого затора.
+            if (stats[e].firstHigh >= 0 && size == 0 && stats[e].clear == -1)
+                stats[e].clear = t;
+            if (size > 0) stats[e].clear = -1;
+        }
+        t++;
+    }
+    std::vector<int> order;
+    for (int e = 0; e < (int)roads.size(); e++) order.push_back(e);
+    // Сортировка вставками по максимальному проценту нагрузки.
+    for (int i = 1; i < (int)order.size(); i++)
+    {
+        int value = order[i], j = i - 1;
+        while (j >= 0 && stats[order[j]].peak * roads[value].capacity <
+               stats[value].peak * roads[order[j]].capacity)
+        { order[j + 1] = order[j]; j--; }
+        order[j + 1] = value;
+    }
+    std::string name = improve ? "improved" : "base";
+    std::ofstream file(name + ".csv");
+    file << "from,to,peak_cars,peak_percent,high_minutes,longest_high,first_high,final_clear,drain_after_1900\n";
+    for (int i = 0; i < (int)order.size(); i++)
+    {
+        int e = order[i]; Stats s = stats[e];
+        int drain = s.firstHigh < 0 ? 0 : (s.clear > 720 ? s.clear - 720 : 0);
+        file << roads[e].from << ',' << roads[e].to << ',' << s.peak << ','
+             << 100.0 * s.peak / roads[e].capacity << ',' << s.high << ','
+             << s.longest << ',' << s.firstHigh << ',' << s.clear << ',' << drain << '\n';
+        if (i < 10)
+            std::cout << roads[e].from << " -> " << roads[e].to
+                      << " cars=" << s.peak << " load=" << 100.0 * s.peak / roads[e].capacity
+                      << "% high=" << s.high << " min drain=" << drain << " min\n";
+    }
+    std::cout << name << ": completed=" << finished << '/' << cars.size()
+              << " average_trip=" << (double)totalTime / finished
+              << " min final_minute=" << t - 1 << "\n";
+}
+
+int main()
+{
+    std::ifstream file("roads.txt");
+    if (!file) { std::cout << "Cannot open roads.txt\n"; return 1; }
+    std::vector<Road> roads;
+    int a, b, bridge;
+    while (file >> a >> b >> bridge)
+    {
+        if (a < 1 || a > 44 || b < 1 || b > 44 || a == b)
+            return 1;
+        addRoad(roads, a, b, bridge != 0);
+    }
+    if (roads.empty()) return 1;
+    simulate(roads, false);
+    simulate(roads, true);
+    return 0;
+}

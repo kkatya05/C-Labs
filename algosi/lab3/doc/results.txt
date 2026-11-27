@@ -1,0 +1,22 @@
+14 -> 29 cars=602 load=1505% high=615 min drain=0 min
+30 -> 24 cars=601 load=1502.5% high=255 min drain=152 min
+24 -> 30 cars=596 load=1490% high=613 min drain=0 min
+29 -> 14 cars=592 load=1480% high=253 min drain=152 min
+36 -> 30 cars=9 load=15% high=0 min drain=0 min
+30 -> 36 cars=7 load=11.6667% high=0 min drain=0 min
+4 -> 5 cars=6 load=10% high=0 min drain=0 min
+5 -> 14 cars=6 load=10% high=0 min drain=0 min
+18 -> 24 cars=6 load=10% high=0 min drain=0 min
+40 -> 29 cars=6 load=10% high=0 min drain=0 min
+base: completed=7200/7200 average_trip=86.4167 min final_minute=877
+14 -> 29 cars=127 load=317.5% high=109 min drain=0 min
+30 -> 24 cars=127 load=317.5% high=103 min drain=17 min
+29 -> 14 cars=124 load=310% high=100 min drain=18 min
+24 -> 30 cars=124 load=310% high=107 min drain=0 min
+30 -> 36 cars=10 load=16.6667% high=0 min drain=0 min
+36 -> 30 cars=9 load=15% high=0 min drain=0 min
+5 -> 4 cars=8 load=13.3333% high=0 min drain=0 min
+14 -> 5 cars=8 load=13.3333% high=0 min drain=0 min
+24 -> 18 cars=7 load=11.6667% high=0 min drain=0 min
+2 -> 1 cars=6 load=10% high=0 min drain=0 min
+improved: completed=7200/7200 average_trip=10.8781 min final_minute=742

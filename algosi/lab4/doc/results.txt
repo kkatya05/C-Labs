@@ -1,0 +1,4 @@
+Enter U1 U2 U3: Enter T1 T2 T3 in milliseconds: Sequential: requests=12 total_ms=817.23 average_wait_ms=402.19 average_response_ms=470.29 modeled_cpu_percent=16.74 speedup=1.00
+Processes: requests=12 total_ms=595.73 average_wait_ms=204.27 average_response_ms=372.29 modeled_cpu_percent=22.96 speedup=1.37
+Threads: requests=12 total_ms=276.50 average_wait_ms=87.01 average_response_ms=169.07 modeled_cpu_percent=49.48 speedup=2.96
+Event loop: requests=12 total_ms=224.18 average_wait_ms=63.83 average_response_ms=130.37 modeled_cpu_percent=61.02 speedup=3.65
