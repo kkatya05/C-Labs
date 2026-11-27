@@ -5,6 +5,8 @@
 #include <iomanip>
 #include <string>
 
+const int POINT_COUNT = 53;
+
 struct Road
 {
     int from, to, capacity, speed;
@@ -37,7 +39,7 @@ void addRoad(std::vector<Road>& roads, int a, int b, bool bridge)
 
 std::vector<int> findRoute(const std::vector<Road>& roads, int from, int to)
 {
-    std::vector<int> prev(45, -1);
+    std::vector<int> prev(POINT_COUNT + 1, -1);
     std::queue<int> q;
     q.push(from);
     prev[from] = -2;
@@ -236,7 +238,7 @@ int main()
     int a, b, bridge;
     while (file >> a >> b >> bridge)
     {
-        if (a < 1 || a > 44 || b < 1 || b > 44 || a == b)
+        if (a < 1 || a > POINT_COUNT || b < 1 || b > POINT_COUNT || a == b)
             return 1;
         addRoad(roads, a, b, bridge != 0);
     }
@@ -245,3 +247,6 @@ int main()
     if (!simulate(roads, true)) return 1;
     return 0;
 }
+
+// g++ main.cpp -o main.exe -std=c++11
+// .\main.exe

@@ -1,22 +1,22 @@
-R3 (D5) 3 -> 4 cars=60 load=100% high=93 min drain=0 min
-R4 (D7) 4 -> 5 cars=60 load=100% high=146 min drain=0 min
-R12 (D23) 15 -> 16 cars=60 load=100% high=376 min drain=0 min
-R13 (D25) 16 -> 13 cars=60 load=100% high=452 min drain=155 min
-R16 (D31) 5 -> 14 cars=60 load=100% high=193 min drain=0 min
-R18 (D35) 28 -> 14 cars=60 load=100% high=584 min drain=0 min
-R19 (D37) 13 -> 28 cars=60 load=100% high=523 min drain=0 min
-R27 (D53) 18 -> 24 cars=60 load=100% high=191 min drain=0 min
-R29 (D57) 21 -> 24 cars=60 load=100% high=582 min drain=0 min
-R30 (D60) 22 -> 21 cars=60 load=100% high=528 min drain=0 min
-base: completed=7200/7200 average_trip=86.4167 min final_minute=877 max_waiting_outside=734
-R18 (D35) 28 -> 14 cars=58 load=96.6667% high=45 min drain=0 min
-R29 (D57) 21 -> 24 cars=58 load=96.6667% high=45 min drain=0 min
-R48 (D95) 41 -> 29 cars=58 load=96.6667% high=25 min drain=10 min
-R54 (D108) 35 -> 36 cars=58 load=96.6667% high=16 min drain=7 min
-R43 (D86) 36 -> 30 cars=55 load=91.6667% high=2 min drain=13 min
-R20 (D39) 14 -> 29 cars=32 load=80% high=0 min drain=0 min
-R20 (D40) 29 -> 14 cars=32 load=80% high=0 min drain=0 min
-R35 (D69) 24 -> 30 cars=32 load=80% high=0 min drain=0 min
-R35 (D70) 30 -> 24 cars=32 load=80% high=0 min drain=0 min
-R19 (D37) 13 -> 28 cars=42 load=70% high=0 min drain=0 min
-improved: completed=7200/7200 average_trip=10.8781 min final_minute=742 max_waiting_outside=11
+R3 (D5) 3 -> 4 cars=60 load=100% high=186 min drain=0 min
+R4 (D7) 4 -> 5 cars=60 load=100% high=232 min drain=0 min
+R9 (D17) 10 -> 9 cars=60 load=100% high=522 min drain=0 min
+R12 (D23) 15 -> 16 cars=60 load=100% high=693 min drain=72 min
+R13 (D25) 16 -> 13 cars=60 load=100% high=726 min drain=86 min
+R15 (D29) 9 -> 5 cars=60 load=100% high=560 min drain=0 min
+R16 (D31) 5 -> 14 cars=60 load=100% high=592 min drain=0 min
+R18 (D35) 28 -> 14 cars=60 load=100% high=797 min drain=114 min
+R19 (D37) 13 -> 28 cars=60 load=100% high=759 min drain=100 min
+R29 (D57) 21 -> 24 cars=60 load=100% high=77 min drain=0 min
+base: completed=7200/7200 average_trip=125.217 min final_minute=965 max_waiting_outside=729
+R12 (D23) 15 -> 16 cars=60 load=100% high=51 min drain=0 min
+R13 (D25) 16 -> 13 cars=60 load=100% high=69 min drain=0 min
+R15 (D29) 9 -> 5 cars=60 load=100% high=67 min drain=0 min
+R16 (D31) 5 -> 14 cars=60 load=100% high=84 min drain=0 min
+R18 (D35) 28 -> 14 cars=60 load=100% high=143 min drain=0 min
+R19 (D37) 13 -> 28 cars=60 load=100% high=110 min drain=0 min
+R36 (D72) 40 -> 29 cars=60 load=100% high=15 min drain=13 min
+R47 (D93) 38 -> 41 cars=60 load=100% high=24 min drain=26 min
+R48 (D95) 41 -> 29 cars=60 load=100% high=87 min drain=59 min
+R51 (D102) 42 -> 41 cars=60 load=100% high=102 min drain=52 min
+improved: completed=7200/7200 average_trip=20.5406 min final_minute=786 max_waiting_outside=195
