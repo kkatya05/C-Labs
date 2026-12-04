@@ -138,3 +138,6 @@ int main(int argc, char* argv[])
     }
     return 0;
 }
+
+// g++ main.cpp -o main.exe -std=c++11 -pthread
+// .\main.exe
