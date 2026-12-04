@@ -9,7 +9,7 @@ const int POINT_COUNT = 53;
 
 struct Road
 {
-    int from, to, capacity, speed;
+    int from, to, capacity, speed, travelTime;
 };
 struct Car
 {
@@ -26,10 +26,11 @@ struct Stats
     int clear = -1;
 };
 
-void addRoad(std::vector<Road>& roads, int a, int b, bool bridge)
+void addRoad(std::vector<Road>& roads, int a, int b, bool bridge, int travelTime)
 {
     Road r;
     r.from = a; r.to = b;
+    r.travelTime = travelTime;
     r.capacity = bridge ? 40 : 60;
     r.speed = bridge ? 4 : 12;
     roads.push_back(r);
@@ -39,19 +40,36 @@ void addRoad(std::vector<Road>& roads, int a, int b, bool bridge)
 
 std::vector<int> findRoute(const std::vector<Road>& roads, int from, int to)
 {
+    const int INF = 1000000000;
+    std::vector<int> distance(POINT_COUNT + 1, INF);
     std::vector<int> prev(POINT_COUNT + 1, -1);
-    std::queue<int> q;
-    q.push(from);
-    prev[from] = -2;
-    while (!q.empty())
+    std::vector<bool> used(POINT_COUNT + 1, false);
+    distance[from] = 0;
+
+    // Дейкстра: выбираем непроверенную точку с минимальным временем пути.
+    for (int step = 0; step < POINT_COUNT; step++)
     {
-        int v = q.front(); q.pop();
+        int v = -1;
+        for (int j = 1; j <= POINT_COUNT; j++)
+        {
+            if (!used[j] && (v == -1 || distance[j] < distance[v]))
+                v = j;
+        }
+        if (v == -1 || distance[v] == INF) break;
+        used[v] = true;
+        if (v == to) break;
+
         for (int i = 0; i < (int)roads.size(); i++)
         {
-            if (roads[i].from == v && prev[roads[i].to] == -1)
+            if (roads[i].from == v)
             {
-                prev[roads[i].to] = i;
-                q.push(roads[i].to);
+                int next = roads[i].to;
+                int value = distance[v] + roads[i].travelTime;
+                if (!used[next] && value < distance[next])
+                {
+                    distance[next] = value;
+                    prev[next] = i;
+                }
             }
         }
     }
@@ -97,6 +115,7 @@ bool simulate(std::vector<Road> roads, bool improve)
     std::vector<std::queue<int> > queues(roads.size());
     std::vector<std::queue<int> > waiting(roads.size());
     std::vector<int> position(cars.size(), 0);
+    std::vector<int> readyAt(cars.size(), 0);
     std::vector<Stats> stats(roads.size());
     int next = 0, finished = 0, t = 0;
     long long totalTime = 0;
@@ -109,6 +128,7 @@ bool simulate(std::vector<Road> roads, bool improve)
         for (int e = 0; e < (int)roads.size(); e++)
             free[e] = roads[e].capacity - (int)queues[e].size();
         int moved = 0;
+        bool stillTravelling = false;
         // Меняем первый проверяемый участок, чтобы не отдавать ему постоянный приоритет.
         for (int offset = 0; offset < (int)roads.size(); offset++)
         {
@@ -116,6 +136,11 @@ bool simulate(std::vector<Road> roads, bool improve)
             for (int k = 0; k < roads[e].speed && !queues[e].empty(); k++)
             {
                 int id = queues[e].front();
+                if (t < readyAt[id])
+                {
+                    stillTravelling = true;
+                    break;
+                }
                 int pos = position[id] + 1;
                 if (pos < (int)cars[id].route.size())
                 {
@@ -124,6 +149,7 @@ bool simulate(std::vector<Road> roads, bool improve)
                     if (free[destination] == 0) break;
                     free[destination]--;
                     arrivals[destination].push_back(id);
+                    readyAt[id] = t + roads[destination].travelTime;
                 }
                 else
                 {
@@ -149,7 +175,9 @@ bool simulate(std::vector<Road> roads, bool improve)
             // Новые машины ждут вне дорожной сети, если на первом участке нет места.
             while (!waiting[e].empty() && free[e] > 0)
             {
-                queues[e].push(waiting[e].front());
+                int id = waiting[e].front();
+                queues[e].push(id);
+                readyAt[id] = t + roads[e].travelTime;
                 waiting[e].pop();
                 free[e]--;
                 moved++;
@@ -173,7 +201,7 @@ bool simulate(std::vector<Road> roads, bool improve)
             return false;
         }
         // Полные циклы очередей могут заблокировать движение. Не скрываем это.
-        if (t >= 720 && moved == 0 && finished < (int)cars.size())
+        if (t >= 720 && moved == 0 && !stillTravelling && finished < (int)cars.size())
         {
             std::cerr << "Gridlock: " << onRoads << " cars on roads, "
                       << outside << " waiting outside\n";
@@ -235,12 +263,12 @@ int main()
     std::ifstream file("roads.txt");
     if (!file) { std::cout << "Cannot open roads.txt\n"; return 1; }
     std::vector<Road> roads;
-    int a, b, bridge;
-    while (file >> a >> b >> bridge)
+    int a, b, bridge, travelTime;
+    while (file >> a >> b >> bridge >> travelTime)
     {
-        if (a < 1 || a > POINT_COUNT || b < 1 || b > POINT_COUNT || a == b)
+        if (a < 1 || a > POINT_COUNT || b < 1 || b > POINT_COUNT || a == b || travelTime < 1 || travelTime > 60)
             return 1;
-        addRoad(roads, a, b, bridge != 0);
+        addRoad(roads, a, b, bridge != 0, travelTime);
     }
     if (roads.empty()) return 1;
     if (!simulate(roads, false)) return 1;
