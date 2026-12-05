@@ -100,16 +100,57 @@ int main(int argc, char* argv[])
                 }
             }
         }
+        // ============================================================
+        // МЕТОД 4: std::async / std::future — БЕЗ ЛИМИТА ЧЕТЫРЕ
+        // Сначала запускаем все запросы, затем проверяем их завершение.
+        // ============================================================
+        else if (mode == 3)
+        {
+            std::vector<std::future<void> > futures(requests.size());
+            try
+            {
+                for (int i = 0; i < (int)requests.size(); i++)
+                {
+                    waitSum += now() - start;
+                    weighted += requests[i].time * requests[i].load;
+                    futures[i] = std::async(std::launch::async, work, requests[i].time);
+                }
+                int completed = 0;
+                while (completed < (int)requests.size())
+                {
+                    for (int i = 0; i < (int)futures.size(); i++)
+                    {
+                        if (futures[i].valid() &&
+                            futures[i].wait_for(std::chrono::milliseconds(0)) == std::future_status::ready)
+                        {
+                            futures[i].get();
+                            responseSum += now() - start;
+                            completed++;
+                        }
+                    }
+                    if (now() - lastProgress >= 1000)
+                    {
+                        std::cout << "Completed " << completed << '/' << requests.size() << std::endl;
+                        lastProgress = now();
+                    }
+                    if (completed < (int)requests.size()) work(1);
+                }
+            }
+            catch (const std::exception& error)
+            {
+                std::cerr << "Async processing failed: " << error.what() << std::endl;
+                return 1;
+            }
+        }
         else
         {
             // ============================================================
-            // ОБЩИЙ ДИСПЕТЧЕР МЕТОДОВ 2, 3 И 4
+            // ОБЩИЙ ДИСПЕТЧЕР МЕТОДОВ 2 И 3
             // До четырех активных запросов. Освободилось место — берем следующий.
             // ============================================================
             int ids[4] = {-1, -1, -1, -1};
             HANDLE handles[4] = {NULL, NULL, NULL, NULL};
             std::thread threads[4];
-            std::future<void> futures[4];
             double end[4] = {0, 0, 0, 0};
             int next = 0, completed = 0;
             while (completed < (int)requests.size())
@@ -123,17 +164,12 @@ int main(int argc, char* argv[])
                         if (mode == 1)
                             ready = WaitForSingleObject(handles[slot], 0) == WAIT_OBJECT_0;
                         // МЕТОД 3: после срока обработки подтверждаем завершение через join.
-                        else if (mode == 2)
-                            ready = now() >= end[slot];
-                        // МЕТОД 4: проверяем реальную готовность асинхронной задачи.
                         else
-                            ready = futures[slot].wait_for(std::chrono::milliseconds(0))
-                                    == std::future_status::ready;
+                            ready = now() >= end[slot];
                         if (ready)
                         {
                             if (mode == 1) CloseHandle(handles[slot]);
                             if (mode == 2) threads[slot].join();
-                            if (mode == 3) futures[slot].get();
                             responseSum += now() - start;
                             ids[slot] = -1;
                             completed++;
@@ -174,12 +210,6 @@ int main(int argc, char* argv[])
                         // Функция work выполняется в потоке внутри этой программы.
                         // ====================================================
                         if (mode == 2) threads[slot] = std::thread(work, duration);
-                        // ====================================================
-                        // МЕТОД 4: АСИНХРОННЫЕ ЗАДАЧИ — std::async / std::future
-                        // Запускаем work в отдельном потоке и сохраняем future.
-                        // ====================================================
-                        if (mode == 3)
-                            futures[slot] = std::async(std::launch::async, work, duration);
                         ids[slot] = next;
                         next++;
                     }
@@ -195,10 +225,6 @@ int main(int argc, char* argv[])
         }
         double elapsed = now() - start;
         totalTimes[mode] = elapsed;
-        // ============================================================
-        // МЕТОД 1: ПОСЛЕДОВАТЕЛЬНАЯ ОБРАБОТКА
-        // Один запрос заканчивается, затем начинается следующий.
-        // ============================================================
         if (mode == 0) serial = elapsed;
         int n = (int)requests.size();
         std::cout << std::fixed << std::setprecision(2) << names[mode]
@@ -226,7 +252,8 @@ int main(int argc, char* argv[])
             std::cout << std::setw(14) << "n/a";
         std::cout << '\n';
     }
-    std::cout << "Total time: from mode start until all requests finish.\n"
+    std::cout << "Concurrency: processes/threads <= 4; async has no four-request limit.\n"
+              << "Total time: from mode start until all requests finish.\n"
               << "Speedup: sequential time / mode time. Higher than 1 means faster."
               << std::endl;
     return 0;

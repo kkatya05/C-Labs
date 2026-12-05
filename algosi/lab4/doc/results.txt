@@ -2,23 +2,24 @@ Lab 4: request processing
 Enter U1 U2 U3 (0-1000 each, example: 4 4 4): Enter T1 T2 T3 in milliseconds (1-10000 each, example: 100 60 20): Requests: 12. Sequential processing will take at least 0.72 seconds. Then the other three modes will run.
 
 Starting Sequential...
-Sequential: requests=12 total_ms=828.31 average_wait_ms=403.69 average_response_ms=472.72 modeled_cpu_percent=16.52 speedup=1.00
+Sequential: requests=12 total_ms=798.03 average_wait_ms=394.23 average_response_ms=460.73 modeled_cpu_percent=17.14 speedup=1.00
 
 Starting Processes...
 Completed 0/12
-Processes: requests=12 total_ms=1786.75 average_wait_ms=1269.77 average_response_ms=1581.75 modeled_cpu_percent=7.66 speedup=0.46
+Processes: requests=12 total_ms=1854.20 average_wait_ms=1292.49 average_response_ms=1618.69 modeled_cpu_percent=7.38 speedup=0.43
 
 Starting Threads...
-Threads: requests=12 total_ms=250.21 average_wait_ms=79.30 average_response_ms=152.54 modeled_cpu_percent=54.67 speedup=3.31
+Threads: requests=12 total_ms=271.53 average_wait_ms=73.83 average_response_ms=146.58 modeled_cpu_percent=50.38 speedup=2.94
 
 Starting std::async...
-std::async: requests=12 total_ms=268.11 average_wait_ms=82.43 average_response_ms=163.76 modeled_cpu_percent=51.02 speedup=3.09
+std::async: requests=12 total_ms=131.40 average_wait_ms=10.25 average_response_ms=87.80 modeled_cpu_percent=104.11 speedup=6.07
 
 TIME COMPARISON (same requests in all modes)
 Mode                Total time, ms       Speedup
-Sequential                  828.31          1.00
-Processes                  1786.75          0.46
-Threads                     250.21          3.31
-std::async                  268.11          3.09
+Sequential                  798.03          1.00
+Processes                  1854.20          0.43
+Threads                     271.53          2.94
+std::async                  131.40          6.07
+Concurrency: processes/threads <= 4; async has no four-request limit.
 Total time: from mode start until all requests finish.
 Speedup: sequential time / mode time. Higher than 1 means faster.
