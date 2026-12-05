@@ -1,4 +1,24 @@
-Enter U1 U2 U3: Enter T1 T2 T3 in milliseconds: Sequential: requests=12 total_ms=817.23 average_wait_ms=402.19 average_response_ms=470.29 modeled_cpu_percent=16.74 speedup=1.00
-Processes: requests=12 total_ms=595.73 average_wait_ms=204.27 average_response_ms=372.29 modeled_cpu_percent=22.96 speedup=1.37
-Threads: requests=12 total_ms=276.50 average_wait_ms=87.01 average_response_ms=169.07 modeled_cpu_percent=49.48 speedup=2.96
-Event loop: requests=12 total_ms=224.18 average_wait_ms=63.83 average_response_ms=130.37 modeled_cpu_percent=61.02 speedup=3.65
+Lab 4: request processing
+Enter U1 U2 U3 (0-1000 each, example: 4 4 4): Enter T1 T2 T3 in milliseconds (1-10000 each, example: 100 60 20): Requests: 12. Sequential processing will take at least 0.72 seconds. Then the other three modes will run.
+
+Starting Sequential...
+Sequential: requests=12 total_ms=828.31 average_wait_ms=403.69 average_response_ms=472.72 modeled_cpu_percent=16.52 speedup=1.00
+
+Starting Processes...
+Completed 0/12
+Processes: requests=12 total_ms=1786.75 average_wait_ms=1269.77 average_response_ms=1581.75 modeled_cpu_percent=7.66 speedup=0.46
+
+Starting Threads...
+Threads: requests=12 total_ms=250.21 average_wait_ms=79.30 average_response_ms=152.54 modeled_cpu_percent=54.67 speedup=3.31
+
+Starting std::async...
+std::async: requests=12 total_ms=268.11 average_wait_ms=82.43 average_response_ms=163.76 modeled_cpu_percent=51.02 speedup=3.09
+
+TIME COMPARISON (same requests in all modes)
+Mode                Total time, ms       Speedup
+Sequential                  828.31          1.00
+Processes                  1786.75          0.46
+Threads                     250.21          3.31
+std::async                  268.11          3.09
+Total time: from mode start until all requests finish.
+Speedup: sequential time / mode time. Higher than 1 means faster.
